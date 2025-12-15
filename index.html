@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>MiSorteoWeb - Sorteos para Eventos</title>
+
+<style>
+body{
+    margin:0;
+    font-family: Arial, sans-serif;
+    background:#0d0d0d;
+    color:white;
+    text-align:center;
+}
+header{
+    background:#1a1a1a;
+    padding:15px;
+    border-bottom:3px solid gold;
+}
+header img{
+    max-height:100px;
+    display:block;
+    margin:auto;
+}
+input, button{
+    padding:10px;
+    margin:5px;
+    font-size:16px;
+}
+button{
+    cursor:pointer;
+}
+#resultado{
+    font-size:36px;
+    color:gold;
+    margin-top:20px;
+}
+#ganadores{
+    margin:20px;
+    padding:10px;
+    border:1px solid white;
+}
+.firework{
+    position:fixed;
+    width:10px;
+    height:10px;
+    animation:explode 1s ease-out forwards;
+}
+@keyframes explode{
+    100%{
+        box-shadow:
+        0 -120px red,
+        90px -90px yellow,
+        120px 0 cyan,
+        90px 90px lime,
+        0 120px orange,
+        -90px 90px magenta,
+        -120px 0 blue,
+        -90px -90px white;
+        opacity:0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <img id="logo" style="display:none">
+    <h1 id="empresa">MiSorteoWeb</h1>
+    <h2 id="evento">Evento Especial</h2>
+
+    <input placeholder="Nombre de la empresa" oninput="setEmpresa(this.value)">
+    <input placeholder="Nombre del evento" oninput="setEvento(this.value)">
+    <input type="file" accept="image/*" onchange="cargarLogo(event)">
+</header>
+
+<br>
+
+<input type="number" id="cantidad" placeholder="Cantidad de números (ej. 4000)">
+<br><br>
+
+<button onclick="iniciar()">Iniciar Sorteo</button>
+<button onclick="sortear()">🎉 Sortear Número</button>
+<button onclick="verGanadores()">📋 Ver Ganadores</button>
+<button onclick="exportar()">⬇ Exportar Ganadores</button>
+<button onclick="pantallaCompleta()">🖥 Pantalla Completa</button>
+
+<div id="resultado"></div>
+<div id="restantes"></div>
+<div id="ganadores" style="display:none"></div>
+
+<audio id="sonido" src="https://actions.google.com/sounds/v1/alarms/party_horn.ogg"></audio>
+
+<script>
+let numeros = JSON.parse(localStorage.getItem("numeros")) || [];
+let ganadores = JSON.parse(localStorage.getItem("ganadores")) || [];
+
+function setEmpresa(v){
+    empresa.innerText = v || "MiSorteoWeb";
+    localStorage.setItem("empresa", empresa.innerText);
+}
+function setEvento(v){
+    evento.innerText = v || "Evento Especial";
+    localStorage.setItem("evento", evento.innerText);
+}
+function cargarLogo(e){
+    let img = logo;
+    img.src = URL.createObjectURL(e.target.files[0]);
+    img.style.display = "block";
+    localStorage.setItem("logo", img.src);
+}
+function iniciar(){
+    let c = parseInt(cantidad.value);
+    if(isNaN(c) || c<=0){
+        alert("Ingrese una cantidad válida");
+        return;
+    }
+    numeros = [];
+    ganadores = [];
+    for(let i=1;i<=c;i++) numeros.push(i);
+    guardar();
+    resultado.innerText = "Sorteo iniciado";
+    restantes.innerText = "Números restantes: " + numeros.length;
+    ganadoresDiv(false);
+}
+function sortear(){
+    if(numeros.length===0){
+        resultado.innerText = "Ya no quedan números";
+        return;
+    }
+    let i = Math.floor(Math.random()*numeros.length);
+    let g = numeros.splice(i,1)[0];
+    ganadores.push(g);
+    resultado.innerText = "🎉 FELICIDADES 🎉\nNúmero ganador: " + g;
+    restantes.innerText = "Números restantes: " + numeros.length;
+    sonido.play();
+    fuego();
+    guardar();
+}
+function verGanadores(){
+    ganadoresDiv(true);
+    ganadores.innerHTML = "<b>Números ganadores:</b><br>" + ganadores.join(", ");
+}
+function exportar(){
+    if(ganadores.length===0){
+        alert("No hay ganadores");
+        return;
+    }
+    let csv = "Ganadores\n" + ganadores.join("\n");
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv]));
+    a.download = "ganadores_misorteoweb.csv";
+    a.click();
+}
+function pantallaCompleta(){
+    document.documentElement.requestFullscreen();
+}
+function fuego(){
+    let f = document.createElement("div");
+    f.className = "firework";
+    f.style.left = Math.random()*innerWidth+"px";
+    f.style.top = Math.random()*innerHeight+"px";
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(),1000);
+}
+function guardar(){
+    localStorage.setItem("numeros", JSON.stringify(numeros));
+    localStorage.setItem("ganadores", JSON.stringify(ganadores));
+}
+function ganadoresDiv(show){
+    document.getElementById("ganadores").style.display = show ? "block" : "none";
+}
+
+/* Cargar datos guardados */
+empresa.innerText = localStorage.getItem("empresa") || "MiSorteoWeb";
+evento.innerText = localStorage.getItem("evento") || "Evento Especial";
+if(localStorage.getItem("logo")){
+    logo.src = localStorage.getItem("logo");
+    logo.style.display="block";
+}
+</script>
+
+</body>
+</html>
